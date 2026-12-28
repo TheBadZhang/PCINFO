@@ -1,6 +1,6 @@
 # PC Info
 
-基于 [CUI 1.5.0](https://github.com/yappologistic/CUI)（即时模式原生 UI 库）与
+基于 [CUI 1.6.0](https://github.com/yappologistic/CUI)（即时模式原生 UI 库）与
 [hwinfo 2025.05.09](https://github.com/lfreist/hwinfo)（跨平台硬件信息库）构建的
 Windows 硬件信息查看器。Dense 技术风界面，支持浅色 / 深色 / 跟随系统主题与中英文切换。
 
@@ -18,8 +18,9 @@ Windows 硬件信息查看器。Dense 技术风界面，支持浅色 / 深色 / 
 - **实时状态卡**：CPU / 内存 / 系统盘占用率的 48 点历史曲线（每 0.5 秒采样一次，窗口约 24 秒；启动时先快速采样几帧填满曲线）。
 - **刷新**：右上角「刷新」按钮或 `R` 手动重新采集全部硬件信息；「自动刷新」开关控制实时指标轮询（默认开启，0.5 秒一次）。
   事件驱动的循环在没有鼠标/键盘输入时也会按 0.5 秒定时唤醒刷新；拖动和缩放窗口期间内容同样持续刷新
-  （Windows 的模态拖拽循环里由 `WM_ENTERSIZEMOVE` 定时器驱动 CUI 的 live frame）。
+  （CUI 1.6.0 在窗口拖拽、缩放及其他模态循环中原生重建 live frame）。
 - **主题**：浅色 / 深色 / 跟随系统三段分段控件（与语言选择同一种组件），或 `T` 循环切换。
+- **标题栏**：启用 CUI 1.6.0 自定义标题栏，保留窗口拖拽、最小化、最大化和关闭按钮。
 - **语言**：EN / 中文分段控件或 `L` 切换；英文界面下系统名称也显示为英文（注册表 `ProductName` + 构建号推导）。
 - **截图**：底部栏截图按钮或关于对话框里的「保存截图」，输出 `pc-info-YYYYMMDD-HHMMSS.png`。
 - **关于对话框**：`F1`；展示 CUI / hwinfo 版本、构建日期、渲染后端与快捷键。
@@ -82,7 +83,6 @@ src/pc_info.h       C ABI 数据结构（PcSnapshot / PcLiveStats / Pc*Info）
 src/hw_bridge.cpp   C++ 采集层到 C 结构体的边界转换（extern "C"）
 src/hw_info.h/.cpp  C++17 采集层：hwinfo + Win32/WMI/DXGI/GetIfEntry + 格式化
 src/probe.cpp       诊断工具，打印 hwinfo 原始数据（xmake build probe && xmake run probe）
-src/win_live.c      窗口子类化：拖动/缩放窗口时保持实时刷新（WM_ENTERSIZEMOVE 定时器 + CUI live frame）
 ```
 
 ## 截图复现

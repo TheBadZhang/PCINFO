@@ -11,14 +11,14 @@
 add_rules("mode.debug", "mode.release")
 set_languages("c11", "c++17")
 
-add_requires("cui v1.5.0", "hwinfo 2025.05.09")
+add_requires("cui v1.6.0", "hwinfo 2025.05.09")
 
 target("pcinfo")
     set_kind("binary")
     add_packages("cui", "hwinfo")
     add_includedirs("src")
     -- UI in C so CUI's C99 component macros are available; collectors in C++.
-    add_files("src/main.c", "src/win_live.c", "src/hw_bridge.cpp", "src/hw_info.cpp")
+    add_files("src/main.c", "src/hw_bridge.cpp", "src/hw_info.cpp")
     add_cflags("/utf-8")
     add_cxflags("/utf-8", "/W3")
     add_syslinks("user32", "gdi32", "opengl32", "imm32", "dwmapi", "shell32",

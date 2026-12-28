@@ -17,8 +17,6 @@
 #include <time.h>
 
 #include "pc_info.h"
-#include "win_live.h"
-
 // ---------------------------------------------------------------------------
 // Localization
 // ---------------------------------------------------------------------------
@@ -184,7 +182,6 @@ static const char *const LANG_LABELS[2] = { "EN", "\xe4\xb8\xad\xe6\x96\x87" }; 
 #define HIST_LEN 48
 
 typedef struct AppState {
-    cui_app *app;
     PcSnapshot hw;
     PcLiveStats live;
     char updated[16];
@@ -381,13 +378,13 @@ static void refresh_all(cui_ctx *ui, AppState *state, bool notify) {
 
 static void apply_theme(AppState *state, cui_ctx *ui) {
     if (state->theme_choice == 0) {
-        cui_app_follow_system_theme(state->app, false);
+        cui_app_follow_system_theme(NULL, false);
         cui_set_theme(ui, CUI_THEME_LIGHT);
     } else if (state->theme_choice == 1) {
-        cui_app_follow_system_theme(state->app, false);
+        cui_app_follow_system_theme(NULL, false);
         cui_set_theme(ui, CUI_THEME_DARK);
     } else {
-        cui_app_follow_system_theme(state->app, true);
+        cui_app_follow_system_theme(NULL, true);
     }
 }
 
@@ -436,7 +433,7 @@ static void take_screenshot(cui_ctx *ui, AppState *state) {
     unsigned char *pixels = (unsigned char *)malloc((size_t)width * (size_t)height * 4);
     if (!pixels) return;
 
-    if (cui_app_screenshot(state->app, pixels, width, height)) {
+    if (cui_app_screenshot(NULL, pixels, width, height)) {
         const time_t now = time(NULL);
         struct tm local;
         localtime_s(&local, &now);
@@ -463,36 +460,31 @@ static void draw_header(cui_ctx *ui, AppState *state) {
     const UiText *text = text_of(state);
     const bool narrow = cui_viewport_size(ui).x < 1000.0f;
 
-    cui_row(ui, .width = CUI_FILL, .pad_x = 18, .pad_y = 10, .gap = 10,
-            .align = CUI_ALIGN_CENTER, .bg = CUI_COLOR_SURFACE) {
-        cui_box(ui, .width = CUI_PX(30), .height = CUI_PX(30), .radius = 9,
-                .bg = CUI_COLOR_ACCENT, .align = CUI_ALIGN_CENTER, .justify = CUI_JUSTIFY_CENTER) {
-            cui_icon(ui, CUI_ICON_CPU, 17, CUI_COLOR_ACCENT_FOREGROUND);
-        }
-        cui_text(ui, "PC Info", .font = CUI_FONT_MEDIUM, .size = 15, .nowrap = true);
-        if (!narrow) {
-            chip(ui, "CUI 1.5.0", CUI_TONE_ACCENT);
-            chip(ui, state->lang ? "xmake \xe5\x8c\x85" : "xmake package", CUI_TONE_NEUTRAL);
-        }
-        cui_spacer(ui);
+    cui_box(ui, .width = CUI_FILL, .bg = CUI_COLOR_SURFACE) {
+        cui_title_bar(ui, "title", .icon = CUI_ICON_CPU, .title = "PC Info") {
+            if (!narrow) {
+                chip(ui, "CUI 1.6.0", CUI_TONE_ACCENT);
+                chip(ui, state->lang ? "xmake \xe5\x8c\x85" : "xmake package", CUI_TONE_NEUTRAL);
+            }
+            cui_spacer(ui);
 
-        if (cui_button(ui, narrow ? "" : text->refresh, .icon = CUI_ICON_REFRESH_CW,
-                       .variant = CUI_BUTTON_OUTLINE, .size = CUI_SIZE_SM,
-                       .tooltip = text->refresh)) {
-            refresh_all(ui, state, true);
-        }
+            if (cui_button(ui, narrow ? "" : text->refresh, .icon = CUI_ICON_REFRESH_CW,
+                           .variant = CUI_BUTTON_OUTLINE, .size = CUI_SIZE_SM,
+                           .tooltip = text->refresh)) {
+                refresh_all(ui, state, true);
+            }
 
-        cui_switch(ui, narrow ? NULL : text->auto_refresh, &state->auto_refresh);
+            cui_switch(ui, narrow ? NULL : text->auto_refresh, &state->auto_refresh);
 
-        cui_segmented(ui, "language", LANG_LABELS, 2, &state->lang, .size = CUI_SIZE_SM);
+            cui_segmented(ui, "language", LANG_LABELS, 2, &state->lang, .size = CUI_SIZE_SM);
 
-        const char *const theme_labels[3] = { text->theme_light, text->theme_dark, text->theme_system };
-        if (cui_segmented(ui, "theme", theme_labels, 3, &state->theme_choice, .size = CUI_SIZE_SM)) {
-            if (state->theme_choice < 0 || state->theme_choice > 2) state->theme_choice = 0;
-            apply_theme(state, ui);
+            const char *const theme_labels[3] = { text->theme_light, text->theme_dark, text->theme_system };
+            if (cui_segmented(ui, "theme", theme_labels, 3, &state->theme_choice, .size = CUI_SIZE_SM)) {
+                if (state->theme_choice < 0 || state->theme_choice > 2) state->theme_choice = 0;
+                apply_theme(state, ui);
+            }
         }
     }
-    cui_separator(ui);
 }
 
 // ---------------------------------------------------------------------------
@@ -879,7 +871,7 @@ static void draw_footer(cui_ctx *ui, AppState *state) {
         footer_hint(ui, "L", text->language);
         footer_hint(ui, "F1", text->about);
         cui_spacer(ui);
-        muted_text(ui, "CUI 1.5.0");
+        muted_text(ui, "CUI 1.6.0");
         muted_text(ui, "\xc2\xb7");
         muted_text(ui, "hwinfo");
         muted_text(ui, "\xc2\xb7");
@@ -932,11 +924,11 @@ static void draw_about(cui_ctx *ui, AppState *state) {
                 }
             }
             cui_separator(ui);
-            about_value_row(ui, "CUI", "1.5.0", CUI_TONE_ACCENT);
+            about_value_row(ui, "CUI", "1.6.0", CUI_TONE_ACCENT);
             about_value_row(ui, "hwinfo", "2025.05.09", CUI_TONE_ACCENT);
             about_value_row(ui, text->about_build, __DATE__, CUI_TONE_NEUTRAL);
-            about_value_row(ui, "Renderer", cui_app_backend(state->app),
-                            cui_app_is_software(state->app) ? CUI_TONE_WARNING : CUI_TONE_SUCCESS);
+            about_value_row(ui, "Renderer", cui_app_backend(NULL),
+                            cui_app_is_software(NULL) ? CUI_TONE_WARNING : CUI_TONE_SUCCESS);
             cui_separator(ui);
             cui_text(ui, text->about_shortcuts, .font = CUI_FONT_MEDIUM, .size = 12);
             about_shortcut_row(ui, "R", text->refresh);
@@ -995,19 +987,14 @@ static void frame(cui_ctx *ui, void *user) {
     const double now = cui_time(ui);
     g_compact = cui_viewport_size(ui).y < 900.0f;
 
-    /* cui_app_run() owns the window, so the callback has to recover the app
-     * pointer from the HWND (the screenshot API needs a real one). */
-    if (!state->app) state->app = win_live_running_app();
-    win_live_attach();
-
     setup_fonts(ui, state);
 
     if (!state->ready) {
         state->ready = true;
         fmt_now(state->updated, sizeof state->updated);
         state->next_auto = now + 0.2;
-        fprintf(stderr, "pc-info: renderer=%s%s\n", cui_app_backend(state->app),
-                cui_app_is_software(state->app) ? " (software)" : "");
+        fprintf(stderr, "pc-info: renderer=%s%s\n", cui_app_backend(NULL),
+                cui_app_is_software(NULL) ? " (software)" : "");
     }
 
     if (state->auto_refresh && now >= state->next_auto) {
@@ -1029,7 +1016,7 @@ static void frame(cui_ctx *ui, void *user) {
 
     /* Event driven: sleep until the next sample is due instead of waking only
      * on input. This is what makes the data refresh without mouse movement. */
-    if (state->auto_refresh && !win_live_window_minimized()) {
+    if (state->auto_refresh) {
         double left = state->next_auto - now;
         if (left < 0.0) left = 0.0;
         cui_request_wakeup(ui, (float)left);
@@ -1100,6 +1087,7 @@ int main(int argc, char **argv) {
         .theme = state->theme_choice == 1 ? CUI_THEME_DARK : CUI_THEME_LIGHT,
         .accent = CUI_ACCENT_BLUE,
         .follow_system_theme = state->theme_choice == 2,
+        .custom_title_bar = true,
     };
 
     /* cui_app_run() sets the frame callback CUI needs for live window
